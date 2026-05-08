@@ -1,0 +1,66 @@
+// This tells Prisma what database type we're using
+generator client {
+  provider = "prisma-client-js" // Generate JavaScript/TypeScript client
+}
+
+// Connection details (reads from .env)
+datasource db {
+  provider = "postgresql" // We're using PostgreSQL
+}
+
+// Now let's define our first table!
+model User {
+  // Fields (columns in database)
+  id       String  @id @default(uuid()) // Primary key, auto-generate UUID
+  email    String  @unique // Must be unique across all users
+  name     String? // ? means optional (nullable)
+  password String // Required field
+  role     Role    @default(USER) // Default role is USER
+
+  // Relationships
+  posts Post[] // One user can have many posts
+
+  // Timestamps (track when created/updated)
+  createdAt DateTime @default(now()) // Auto-set on creation
+  updatedAt DateTime @updatedAt // Auto-update on changes
+
+  @@map("users") // Table name in database will be "users"
+}
+
+// Second table - Posts
+model Post {
+  id        String  @id @default(uuid()) // Primary key
+  title     String // Post title (required)
+  content   String? // Post content (optional)
+  published Boolean @default(false) // Draft by default
+
+  // Foreign key relationship
+  author   User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  //                           Connect to User table ↑  using this field ↑
+  //                           If user deleted, delete their posts too ↑
+  authorId String // This actually stores the user's ID
+
+  tags Tag[] // Many-to-many relationship
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([authorId]) // Index for faster queries by author
+  @@map("posts") // Table name
+}
+
+// Third table - Tags
+model Tag {
+  id    String @id @default(uuid())
+  name  String @unique // Tag names must be unique
+  posts Post[] // Many-to-many with posts
+
+  @@map("tags")
+}
+
+// Enum for user roles
+enum Role {
+  USER // Regular user
+  ADMIN // Admin user
+  MODERATOR // Moderator
+}
